@@ -40,6 +40,9 @@ db.exec(`
   );
 `);
 
+// what an account may edit: 'all', or only the 'sponsors' pages
+if (!db.pragma('table_info(users)').some((c) => c.name === 'role')) db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'all'");
+
 export const newId = () => crypto.randomBytes(9).toString('base64url');
 const now = () => new Date().toISOString();
 
@@ -102,17 +105,17 @@ export const items = {
 
 export const users = {
   count: () => db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
-  list: () => db.prepare('SELECT id, email, name, created_at AS createdAt FROM users ORDER BY created_at').all(),
+  list: () => db.prepare('SELECT id, email, name, role, created_at AS createdAt FROM users ORDER BY created_at').all(),
   byEmail: (email) => db.prepare('SELECT * FROM users WHERE email = ?').get(email),
   byId: (id) => db.prepare('SELECT * FROM users WHERE id = ?').get(id),
-  create: (email, name, hash) => { const id = newId(); db.prepare('INSERT INTO users (id, email, name, password_hash) VALUES (?, ?, ?, ?)').run(id, email, name, hash); return id; },
+  create: (email, name, hash, role = 'all') => { const id = newId(); db.prepare('INSERT INTO users (id, email, name, password_hash, role) VALUES (?, ?, ?, ?, ?)').run(id, email, name, hash, role); return id; },
   setPassword: (id, hash) => db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, id),
   remove: (id) => db.prepare('DELETE FROM users WHERE id = ?').run(id).changes > 0,
 };
 
 export const sessions = {
   create: (hash, userId, expires) => db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(hash, userId, expires),
-  find: (hash) => db.prepare(`SELECT u.id, u.email, u.name, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`).get(hash, now()),
+  find: (hash) => db.prepare(`SELECT u.id, u.email, u.name, u.role, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?`).get(hash, now()),
   remove: (hash) => db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hash),
   removeForUser: (userId, exceptHash = '') => db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, exceptHash),
   prune: () => db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now()),

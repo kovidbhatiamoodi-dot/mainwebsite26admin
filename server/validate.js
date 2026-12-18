@@ -16,6 +16,11 @@ export function shown(field, data) {
 /** How values are compared for `unique` and for matching names in Excel imports: case, accents and extra spaces ignored. */
 export const norm = (v) => String(v ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** Times are "HH:MM" on the event's festival day, and a festival day runs until 6 AM: 00:30 on Dec 21 is the night of the 21st. */
+export const isNight = (t) => !!t && t < '06:00';
+/** The time with its hours counting on past midnight (00:30 -> "24:30"), so times of one festival day compare and draw in order. */
+export const festTime = (t) => (isNight(t) ? `${Number(t.slice(0, 2)) + 24}${t.slice(2)}` : t);
+
 /** `selfId`: the item being edited (it may keep its own unique values). `pending`: items about to be created in the same import. */
 export function validate(collection, input, selfId = null, pending = []) {
   const schema = COLLECTIONS[collection];
@@ -73,7 +78,7 @@ export function validate(collection, input, selfId = null, pending = []) {
     }
   }
   // cross-field rule: an event cannot end before it starts
-  if (data.start && data.end && data.end <= data.start && schema.fields.start?.type === 'time') errors.end = 'Must be after the start time';
+  if (data.start && data.end && festTime(data.end) <= festTime(data.start) && schema.fields.start?.type === 'time') errors.end = 'Must be after the start time (times before 6 AM count as that night)';
   // unique fields: no other item may have the same value
   for (const [key, f] of Object.entries(schema.fields)) {
     if (!f.unique || data[key] === undefined || errors[key]) continue;

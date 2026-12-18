@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import CollectionPage from './pages/CollectionPage.jsx';
 import EditItem from './pages/EditItem.jsx';
 import ImportPage from './pages/ImportPage.jsx';
+import AppSync from './pages/AppSync.jsx';
 import Users from './pages/Users.jsx';
 import Account from './pages/Account.jsx';
 import { Ctx } from './ctx.js';
@@ -45,8 +46,9 @@ function Shell() {
             <NavLink to="/" end>Overview</NavLink>
             <p className="side-h">Content</p>
             {Object.entries(schema).map(([k, c]) => <NavLink key={k} to={`/c/${k}`}>{c.label}</NavLink>)}
+            {user.role === 'all' && <NavLink to="/app">App events</NavLink>}
             <p className="side-h">Settings</p>
-            <NavLink to="/users">Admins</NavLink>
+            {user.role === 'all' && <NavLink to="/users">Admins</NavLink>}
             <NavLink to="/account">My account</NavLink>
           </nav>
           <div className="side-foot"><span title={user.email}>{user.email}</span><button className="link" onClick={signOut}>Sign out</button></div>
@@ -58,6 +60,7 @@ function Shell() {
             <Route path="/c/:collection/new" element={<EditItem />} />
             <Route path="/c/:collection/import" element={<ImportPage />} />
             <Route path="/c/:collection/:id" element={<EditItem />} />
+            <Route path="/app" element={<AppSync />} />
             <Route path="/users" element={<Users />} />
             <Route path="/account" element={<Account />} />
             <Route path="*" element={<Navigate to="/" replace />} />

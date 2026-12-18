@@ -17,5 +17,10 @@ export const config = {
   maxUploadMb: Number(env.MAX_UPLOAD_MB) || 5,
   sessionDays: Number(env.SESSION_DAYS) || 7,
   trustProxy: env.TRUST_PROXY ?? 'loopback',                       // nginx on the same droplet
+  // The festival app, whose event list follows this one (server/appSync.js). Without the login it is only compared, never changed.
+  appSync: {
+    url: (env.APP_API_URL || '').replace(/\/+$/, ''), username: env.APP_EVENTS_USERNAME || '', password: env.APP_EVENTS_PASSWORD || '',
+    auto: env.APP_SYNC === 'auto',                                 // auto: every saved change goes to the app by itself
+  },
   bootstrapAdmin: env.ADMIN_EMAIL && env.ADMIN_PASSWORD ? { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD } : null,
 };

@@ -30,6 +30,8 @@ export const api = {
   importExcel: (c, file, dryRun) => { const f = new FormData(); f.append('file', file); return call('POST', `/api/admin/c/${c}/import${dryRun ? '?dryRun=1' : ''}`, f); },
   reorder: (c, ids) => call('POST', `/api/admin/c/${c}/reorder`, { ids }),
   upload: (file) => { const f = new FormData(); f.append('file', file); return call('POST', '/api/admin/upload', f); },
+  appPlan: () => call('GET', '/api/admin/app-sync'),
+  appSync: () => call('POST', '/api/admin/app-sync'),
   users: () => call('GET', '/api/admin/users'),
   addUser: (u) => call('POST', '/api/admin/users', u),
   removeUser: (id) => call('DELETE', `/api/admin/users/${id}`),

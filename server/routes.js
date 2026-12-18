@@ -7,7 +7,8 @@ import { config } from './config.js';
 import { COLLECTIONS, isCollection } from './schema.js';
 import { db, items, users } from './db.js';
 import { buildWorkbook, readWorkbook } from './excel.js';
-import { validate, referencesTo, shown } from './validate.js';
+import { validate, referencesTo, shown, festTime } from './validate.js';
+import { contentChanged, plan, syncNow } from './appSync.js';
 import { login, logout, requireAdmin, changePassword, hashPassword, passwordProblem } from './auth.js';
 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -35,6 +36,8 @@ function publicList(req, name) {
   return list.map((it, i) => {
     const out = { id: it.id, order: i };
     for (const [k, f] of Object.entries(c.fields)) if (it.data[k] !== undefined && shown(f, it.data)) out[k] = f.type === 'image' ? absolute(req, it.data[k]) : it.data[k];
+    // past midnight the hours count on (00:30 -> 24:30), so the timeline keeps a late event on its own day
+    for (const k of ['start', 'end']) if (c.fields[k]?.type === 'time' && out[k]) out[k] = festTime(out[k]);
     return out;
   });
 }
@@ -65,11 +68,21 @@ authApi.post('/password', requireAdmin, wrap(changePassword));
 export const adminApi = express.Router();
 adminApi.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, requireAdmin);
 
-adminApi.get('/schema', (req, res) => res.json({ collections: COLLECTIONS }));
+// A sponsors-only account reaches the sponsor pages and image uploads, nothing else: everything is refused unless listed here.
+const SPONSOR_COLLECTIONS = ['sponsors', 'sponsorTiers'];
+const canSee = (user, collection) => user.role === 'all' || SPONSOR_COLLECTIONS.includes(collection);
+adminApi.use((req, res, next) => {
+  if (req.user.role === 'all') return next();
+  const [, first, collection] = req.path.split('/');
+  if (first === 'schema' || first === 'stats' || first === 'upload' || (first === 'c' && canSee(req.user, collection))) return next();
+  res.status(403).json({ error: 'This login can only edit sponsors' });
+});
+
+adminApi.get('/schema', (req, res) => res.json({ collections: Object.fromEntries(Object.entries(COLLECTIONS).filter(([n]) => canSee(req.user, n))) }));
 
 // item counts for the dashboard
 adminApi.get('/stats', (req, res) => {
-  res.json(Object.fromEntries(Object.keys(COLLECTIONS).map((n) => { const l = items.list(n); return [n, { total: l.length, hidden: l.filter((i) => i.hidden).length, updatedAt: items.lastUpdate(n) }]; })));
+  res.json(Object.fromEntries(Object.keys(COLLECTIONS).filter((n) => canSee(req.user, n)).map((n) => { const l = items.list(n); return [n, { total: l.length, hidden: l.filter((i) => i.hidden).length, updatedAt: items.lastUpdate(n) }]; })));
 });
 
 // --- uploads
@@ -112,7 +125,7 @@ adminApi.post('/users', wrap(async (req, res) => {
   const p = passwordProblem(req.body?.password);
   if (p) return res.status(400).json({ error: p });
   if (users.byEmail(email)) return res.status(409).json({ error: 'That email already has an account' });
-  const id = users.create(email, name, await hashPassword(req.body.password));
+  const id = users.create(email, name, await hashPassword(req.body.password), req.body?.role === 'sponsors' ? 'sponsors' : 'all');
   res.status(201).json({ id });
 }));
 adminApi.delete('/users/:id', (req, res) => {
@@ -121,7 +134,16 @@ adminApi.delete('/users/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// --- the app's event list: what differs, and making it match
+adminApi.get('/app-sync', wrap(async (req, res) => res.json(await plan())));
+adminApi.post('/app-sync', wrap(async (req, res) => res.json(await syncNow())));
+
 // --- content
+// once a change has been saved, send it to the app too (when APP_SYNC=auto)
+adminApi.use('/c/:collection', (req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 300) contentChanged(req.params.collection); });
+  next();
+});
 adminApi.get('/c/:collection', collectionParam, (req, res) => res.json({ items: items.list(req.params.collection) }));
 
 adminApi.post('/c/:collection', collectionParam, (req, res) => {

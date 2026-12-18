@@ -24,7 +24,8 @@ export const EVENT_CATEGORIES = [
   { value: 'workshops', label: 'Workshops', live: 'Workshops' },
   { value: 'humourfest', label: 'Humourfest', live: 'Humourfest' },
   { value: 'world-fiesta', label: 'World Fiesta', live: 'World Fiesta' },
-  { value: 'imf', label: 'IMF (Informals)', live: 'Informals' },
+  { value: 'imf', label: 'IMF (International Music Festival)', live: 'IMF' },
+  { value: 'informals', label: 'Informals', live: 'Informals' },
   { value: 'competitions', label: 'Competitions', live: 'Competitions', page: false },
 ];
 const ALL_BUT = (...not) => EVENT_CATEGORIES.map((c) => c.value).filter((c) => !not.includes(c));
@@ -74,14 +75,14 @@ export const COLLECTIONS = {
 
   events: {
     label: 'Events', singular: 'Event', titleField: 'name', groupBy: 'category', imageField: 'image', importKey: ['name', 'day', 'start'],
-    help: 'Each event shows on the Events page in its category and on the Live Now timeline at its day and time: enter it once here. Competitions show on Live Now only. Concerts are the Events carousel (5 cards look best). Drag to set the order on the Events page; Live Now always sorts by time.',
+    help: 'Each event shows on the Events page in its category, on the Live Now timeline at its day and time, and in the app: enter it once here. Until it has a day, times and a venue it shows on the Events page only. Competitions show on Live Now only. Concerts are the Events carousel (5 cards look best). Drag to set the order on the Events page; Live Now always sorts by time.',
     fields: {
       category: { type: 'select', label: 'Category', required: true, default: 'proshows', options: EVENT_CATEGORIES },
       name: { type: 'text', label: 'Event name', required: true, help: 'For concerts and proshows: the headliner / artist.' },
-      day: { type: 'ref', label: 'Day', required: true, collection: 'days' },
-      start: { type: 'time', label: 'Starts', required: true },
-      end: { type: 'time', label: 'Ends', required: true },
-      venue: { type: 'ref', label: 'Venue', required: true, collection: 'venues' },
+      day: { type: 'ref', label: 'Day', collection: 'days', emptyLabel: 'Not announced yet' },
+      start: { type: 'time', label: 'Starts', help: 'Leave empty if not announced yet.' },
+      end: { type: 'time', label: 'Ends', help: 'Times before 6:00 AM count as the night of that day.' },
+      venue: { type: 'ref', label: 'Venue', collection: 'venues', emptyLabel: 'Not announced yet' },
       status: { type: 'select', label: 'Status', default: '', options: [{ value: '', label: 'On time' }, { value: 'delayed', label: 'Delayed' }, { value: 'shifted', label: 'Shifted' }] },
       report: { type: 'time', label: 'Reporting time', help: 'When participants should arrive (competitions, workshops).', showIf: { category: ALL_BUT('concerts', 'proshows') } },
       artist: { type: 'text', label: 'Host / artist', help: 'Shown on Live Now under the title, if different from the event name.' },
@@ -90,6 +91,10 @@ export const COLLECTIONS = {
       tracks: { type: 'list', label: 'Top tracks', showIf: { category: 'concerts' } },
       listen: { type: 'url', label: 'Listen link', help: 'Spotify / YouTube link for the headphones button.', showIf: { category: 'concerts' } },
       link: { type: 'url', label: 'Register / more info link', showIf: { category: ALL_BUT('concerts') } },
+      appCategory: {
+        type: 'select', label: 'Category in the app', default: '', help: 'The app has its own categories. Automatic fits most events; pick Talk or Concert for proshows that are one.',
+        options: [{ value: '', label: 'Automatic' }, ...['music', 'concert', 'comedy', 'dance', 'art', 'talk', 'other'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))],
+      },
     },
   },
 
@@ -110,6 +115,8 @@ export const COLLECTIONS = {
       landmark: { type: 'text', label: 'Nearby landmark' },
       walk: { type: 'text', label: 'Walk from main gate (minutes)' },
       maps: { type: 'url', label: 'Google Maps link', help: 'Left empty, a Maps search for the venue name is used.' },
+      lat: { type: 'number', label: 'Latitude', help: 'Where the app puts the venue on its campus map. Without it, events here are not sent to the app.' },
+      lng: { type: 'number', label: 'Longitude' },
     },
   },
 

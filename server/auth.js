@@ -50,7 +50,7 @@ export async function login(req, res) {
   const token = crypto.randomBytes(32).toString('base64url');
   sessions.create(sha(token), user.id, new Date(Date.now() + config.sessionDays * 864e5).toISOString());
   res.cookie(COOKIE, token, cookieOpts());
-  res.json({ user: { id: user.id, email: user.email, name: user.name } });
+  res.json({ user: { id: user.id, email: user.email, name: user.name, role: user.role } });
 }
 
 export function logout(req, res) {
@@ -66,7 +66,7 @@ export function requireAdmin(req, res, next) {
   const s = t && sessions.find(sha(t));
   if (!s) return res.status(401).json({ error: 'Not signed in' });
   if (req.method !== 'GET' && req.get('X-Admin') !== '1') return res.status(403).json({ error: 'Missing X-Admin header' });
-  req.user = { id: s.id, email: s.email, name: s.name };
+  req.user = { id: s.id, email: s.email, name: s.name, role: s.role };
   req.sessionHash = sha(t);
   next();
 }
