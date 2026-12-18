@@ -12,7 +12,7 @@
     "create-admin": "node --env-file-if-exists=.env scripts/create-admin.js"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
+    "better-sqlite3": "^12.11.1",
     "cookie-parser": "^1.4.7",
     "exceljs": "^4.4.0",
     "express": "^5.3.0",
