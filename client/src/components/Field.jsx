@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { api } from '../api.js';
+import { compressImage } from '../compressImage.js';
 import { itemTitle } from '../content.js';
 
 /** One form field, chosen by the schema's field type. */
@@ -107,7 +108,7 @@ function ImageInput({ id, value, onChange }) {
   const pick = async (f) => {
     if (!f) return;
     setBusy(true); setErr('');
-    try { onChange((await api.upload(f)).url); } catch (x) { setErr(x.message); } finally { setBusy(false); if (file.current) file.current.value = ''; }
+    try { onChange((await api.upload(await compressImage(f))).url); } catch (x) { setErr(x.message); } finally { setBusy(false); if (file.current) file.current.value = ''; }
   };
   return (
     <div className="image-input"
