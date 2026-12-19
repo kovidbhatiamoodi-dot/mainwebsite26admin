@@ -46,7 +46,7 @@ function Shell() {
             <NavLink to="/" end>Overview</NavLink>
             <p className="side-h">Content</p>
             {Object.entries(schema).map(([k, c]) => <NavLink key={k} to={`/c/${k}`}>{c.label}</NavLink>)}
-            {user.role === 'all' && <NavLink to="/app">App events</NavLink>}
+            {user.role !== 'sponsors' && <NavLink to="/app">App events</NavLink>}
             <p className="side-h">Settings</p>
             {user.role === 'all' && <NavLink to="/users">Admins</NavLink>}
             <NavLink to="/account">My account</NavLink>

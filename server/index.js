@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { bootstrapAdmin } from './auth.js';
 import { migrate } from './migrate.js';
+import { startSync } from './appSync.js';
 import { publicApi, authApi, adminApi } from './routes.js';
 
 const app = express();
@@ -48,4 +49,5 @@ app.use((err, req, res, next) => {
 
 migrate();
 await bootstrapAdmin();
+startSync();
 app.listen(config.port, config.host, () => console.log(`[admin] listening on http://${config.host}:${config.port}`));

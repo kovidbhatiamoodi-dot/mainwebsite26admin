@@ -68,14 +68,14 @@ authApi.post('/password', requireAdmin, wrap(changePassword));
 export const adminApi = express.Router();
 adminApi.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, requireAdmin);
 
-// A sponsors-only account reaches the sponsor pages and image uploads, nothing else: everything is refused unless listed here.
-const SPONSOR_COLLECTIONS = ['sponsors', 'sponsorTiers'];
-const canSee = (user, collection) => user.role === 'all' || SPONSOR_COLLECTIONS.includes(collection);
+// A limited account reaches its own pages and image uploads, nothing else: everything is refused unless listed here.
+const ROLES = { sponsors: ['sponsors', 'sponsorTiers'], events: ['events', 'days', 'venues'] };
+const canSee = (user, collection) => user.role === 'all' || !!ROLES[user.role]?.includes(collection);
 adminApi.use((req, res, next) => {
   if (req.user.role === 'all') return next();
   const [, first, collection] = req.path.split('/');
-  if (first === 'schema' || first === 'stats' || first === 'upload' || (first === 'c' && canSee(req.user, collection))) return next();
-  res.status(403).json({ error: 'This login can only edit sponsors' });
+  if (first === 'schema' || first === 'stats' || first === 'upload' || (first === 'c' && canSee(req.user, collection)) || (first === 'app-sync' && req.user.role === 'events')) return next();
+  res.status(403).json({ error: `This login can only edit ${req.user.role}` });
 });
 
 adminApi.get('/schema', (req, res) => res.json({ collections: Object.fromEntries(Object.entries(COLLECTIONS).filter(([n]) => canSee(req.user, n))) }));
@@ -125,7 +125,7 @@ adminApi.post('/users', wrap(async (req, res) => {
   const p = passwordProblem(req.body?.password);
   if (p) return res.status(400).json({ error: p });
   if (users.byEmail(email)) return res.status(409).json({ error: 'That email already has an account' });
-  const id = users.create(email, name, await hashPassword(req.body.password), req.body?.role === 'sponsors' ? 'sponsors' : 'all');
+  const id = users.create(email, name, await hashPassword(req.body.password), Object.hasOwn(ROLES, req.body?.role ?? '') ? req.body.role : 'all');
   res.status(201).json({ id });
 }));
 adminApi.delete('/users/:id', (req, res) => {

@@ -40,7 +40,7 @@ db.exec(`
   );
 `);
 
-// what an account may edit: 'all', or only the 'sponsors' pages
+// what an account may edit: 'all', or only the 'sponsors' or the 'events' pages
 if (!db.pragma('table_info(users)').some((c) => c.name === 'role')) db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'all'");
 
 export const newId = () => crypto.randomBytes(9).toString('base64url');

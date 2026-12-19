@@ -23,11 +23,11 @@ export default function Users() {
   return (
     <>
       <header className="page-h"><h1>Admins</h1></header>
-      <p className="muted">Full admins can edit all website content and add or remove admins. Sponsors-only logins can edit just the sponsors.</p>
+      <p className="muted">Full admins can edit all website content and add or remove admins. Sponsors-only and events-only logins can edit just those pages.</p>
       <ol className="rows card">
         {(list ?? []).map((u) => (
           <li key={u.id} className="row">
-            <span className="row-main"><strong>{u.name || u.email}</strong><span className="muted small">{u.email}{u.role === 'sponsors' ? ' · sponsors only' : ''}{u.id === user.id ? ' · you' : ''}</span></span>
+            <span className="row-main"><strong>{u.name || u.email}</strong><span className="muted small">{u.email}{u.role !== 'all' ? ` · ${u.role} only` : ''}{u.id === user.id ? ' · you' : ''}</span></span>
             {u.id !== user.id && <button className="btn sm danger" onClick={() => remove(u)}>Remove</button>}
           </li>
         ))}
@@ -38,7 +38,7 @@ export default function Users() {
         <div className="field"><label htmlFor="u-name">Name</label><input id="u-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
         <div className="field"><label htmlFor="u-pw">Starting password</label><input id="u-pw" type="password" autoComplete="new-password" required minLength={10} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           <p className="help">At least 10 characters. They can change it under My account.</p></div>
-        <div className="field"><label htmlFor="u-role">Can edit</label><select id="u-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option value="all">Everything</option><option value="sponsors">Sponsors only</option></select></div>
+        <div className="field"><label htmlFor="u-role">Can edit</label><select id="u-role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}><option value="all">Everything</option><option value="events">Events only</option><option value="sponsors">Sponsors only</option></select></div>
         <button className="btn primary" disabled={busy}>Add admin</button>
       </form>
     </>
